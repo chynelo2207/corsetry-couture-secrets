@@ -269,6 +269,41 @@ export default function SalesPage({ variant }: { variant: SalesVariant }) {
   useEffect(() => {
     if (!international) loadWistia(document);
   }, [international]);
+  // Back-redirect: só arma depois de interação real (rolagem/toque) e só dispara
+  // quando a pessoa aperta "voltar" de verdade — rolar a página nunca redireciona.
+  useEffect(() => {
+    const target = "https://corse-aurora.lovable.app/";
+    let armed = false;
+    let done = false;
+    const arm = () => {
+      if (armed) return;
+      armed = true;
+      try {
+        history.pushState({ backRedirect: true }, "", location.href);
+      } catch {
+        return;
+      }
+      window.addEventListener("popstate", onPop);
+    };
+    const onPop = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("popstate", onPop);
+      location.href = target;
+    };
+    const onEngage = () => {
+      arm();
+      window.removeEventListener("scroll", onEngage);
+      window.removeEventListener("touchstart", onEngage);
+    };
+    window.addEventListener("scroll", onEngage, { passive: true });
+    window.addEventListener("touchstart", onEngage, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onEngage);
+      window.removeEventListener("touchstart", onEngage);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, []);
   const modules = [
     { n: "01", title: "Corselet Clássico", desc: "A base do método. Modelagem tradicional com estrutura impecável." },
     { n: "02", title: "Corselet de Noiva", desc: "Delicadeza e luxo para peças únicas e inesquecíveis." },
